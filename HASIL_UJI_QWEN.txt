@@ -1,0 +1,15 @@
+TC-01  trip #46  Normal, histori tersedia · qwen3:4b-instruct / monitor · 13.7 detik
+TC-02  trip #47  Konsumsi tinggi pada log [1490, 1491, 1492] · qwen3:4b-instruct / activity · 11.1 detik
+TC-03  trip #48  Konsumsi rendah dan kontrol trip parsial · qwen3:4b-instruct / activity · 11.7 detik
+TC-04  trip #49  Leg #115 menyimpang, total trip wajar · qwen3:4b-instruct / activity · 18.5 detik
+TC-05  trip #46  Standby log #1442, downtime saat sailing #1447 · qwen3:4b-instruct / monitor · 6.6 detik
+TC-06  trip #62  Kenaikan kapal sendiri versus kenaikan bersama · qwen3:4b-instruct / route · 10.7 detik
+TC-07  trip #50  Empat transfer di tengah perjalanan · qwen3:4b-instruct / records · 11.4 detik
+TC-08  trip #51  PO, penerimaan bertahap dan frekuensi gabungan terpisah · qwen3:4b-instruct / records · 11.3 detik
+TC-09  trip #53  PO #57 · 9700 L diterima, ruang 7700 L. Selisih 2000 L. · qwen3:4b-instruct / records · 10.7 detik
+TC-10  trip #70  Margin 1189.70 L · qwen3:4b-instruct / po · 8.5 detik
+TC-11  trip #70  Skenario berlayar 32 jam, margin -700.75 L · qwen3:4b-instruct / transfer · 7.8 detik
+TC-12  trip #70  Tambahan waktu standby mengubah keputusan · qwen3:4b-instruct / margin · 6.0 detik
+TC-13  trip #70  Feedback bertahan saat dibaca ulang; BBM ROB tetap · qwen3:4b-instruct / supply · 6.7 detik
+TC-14  trip #55  Rute jarang, AI mengakui keterbatasan · qwen3:4b-instruct / history · 5.5 detik
+TC-15  trip #50  Replay log 15 dan 20 hanya melihat transaksi sampai saat itu · qwen3:4b-instruct / po · 10.8 detik

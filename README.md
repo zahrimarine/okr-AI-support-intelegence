@@ -1,75 +1,46 @@
-# Vessel Daily Log — PoC dukungan keputusan BBM
+# Arus · Intelijen BBM Sungai Barito
 
-**Key Result** — Explore AI-Assisted Operational Intelligence  
-**Description** — Create suggestions based on AI for operations
+Dashboard demo Ruler 3 untuk menilai satu trip, membuka bukti hingga ke log, dan meminta Ollama memilih pemeriksaan serta rekomendasi. Seluruh transaksi di database `barging_barito_demo` merupakan simulasi. Halaman utama berada di [localhost:8791](http://127.0.0.1:8791).
 
-Dashboard **Arus** membaca data Vessel Daily Log dari database PostgreSQL lokal `barging`, schema `public`. Backend Go merekonsiliasi BBM, membentuk pembanding historis dan menghitung waktu menuju cadangan. Model yang dipilih di UI menilai bukti untuk leg terpilih dan menyarankan pemeriksaan. Lihat [hasil Ruler 1](KR1_DISCOVERY.md) dan [rencana lima hari](OKR_EXECUTION.md).
+Lihat [checklist eksekusi](STATUS_EKSEKUSI.md) dan [hasil uji per skenario dengan Qwen](HASIL_UJI_QWEN.txt).
 
-## Menjalankan dashboard di Mac
+## Menjalankan di Mac
 
-1. Siapkan Go 1.27+, PostgreSQL lokal, dan `psql`. Schema `public` pada database `barging` harus memuat tabel Barging V2. Role seeder memerlukan izin baca/tulis di tabel operasional lokal dan izin membuat dua tabel penanda di public. UI disajikan oleh Go dan bisa berjalan tanpa Node.js.
-2. Data demo pada laptop ini sudah dimuat. Untuk instalasi baru atau mengulang seed, jalankan perintah berikut dari direktori proyek.
-
-   ```sh
-   psql -X -h 127.0.0.1 -d barging -v ON_ERROR_STOP=1 -f db/public_seed.sql
-   ```
-
-3. Jalankan PostgreSQL dan Ollama. Untuk Mac yang belum memiliki Ollama, pasang dengan `brew install ollama`. Jalankan perintah pertama dalam satu terminal. Jalankan perintah kedua di terminal lain jika ingin memakai Qwen.
-
-   ```sh
-   ollama serve
-   ```
-
-   ```sh
-   ollama pull qwen3:4b-instruct
-   ```
-
-4. Dari direktori proyek, jalankan `./start.sh` lalu buka [dashboard lokal](http://127.0.0.1:8787). Jika ada proses yang sudah melayani port tersebut, buka URL yang ada. Untuk instance kedua, gunakan `DASHBOARD_PORT=8788 ./start.sh` lalu buka port 8788. Bila memakai `.env.local`, pengaturan di file itu berlaku lebih dahulu.
-5. Pilih asal data, kapal, leg, dan waktu penilaian. Pada **Analisis AI**, pilih **Lokal**, lalu pilih model Ollama. Klik **Uji koneksi** untuk meminta respons pendek dari model. Klik **Jalankan analisis** untuk mengirim ringkasan bukti. Setelah mengunduh model lain, klik **Muat ulang data** agar model muncul di daftar. Tombol itu juga membaca kembali data PostgreSQL.
-
-## Mengaktifkan pilihan Online
-
-Default online memakai Groq dan model `llama-3.3-70b-versatile`. Gunakan API key milik Anda dari [Groq Console](https://console.groq.com/keys). Konfigurasi ada di proses Go. Browser hanya menerima nama model dan status konfigurasi.
+Database demo yang sudah diisi dapat langsung digunakan. Jalankan PostgreSQL lokal dan Ollama dengan model `qwen3:4b-instruct` terpasang, lalu jalankan:
 
 ```sh
-cp -n .env.example .env.local
-chmod 600 .env.local
+./start.sh
 ```
 
-Buka `.env.local` di editor lokal, isi `ONLINE_API_KEY` dan aktifkan barisnya. Atur `DASHBOARD_PORT=8788` bila dashboard sebelumnya masih berjalan di 8787. Jalankan `./start.sh`, buka port yang dipilih, pilih **Online**, lalu **Uji koneksi**. Saat menekan **Jalankan analisis**, backend mengirim bukti leg terpilih beserta ringkasan histori ke endpoint tersebut. Perpindahan provider terjadi saat pengguna memilihnya. File `.env.local` dikecualikan dari Git.
+Untuk menyiapkan database demo kosong pada instalasi Barging yang kompatibel, jalankan `python3 scripts/setup_barito.py` terlebih dahulu. Dibutuhkan Python 3, Go 1.27+, klien PostgreSQL 17 (psql, pg_dump, createdb), akses baca ke sumber lokal `barging`, dan izin membuat database demo. Provisioning menyalin DDL schema public, empat master port terpilih dan profil dasar tiga kapal. DDL dan seed dieksekusi dalam satu transaksi. Menjalankan kembali setup pada dataset yang sudah ada mempertahankan data dan feedback. Sumber tidak ditulisi. Jika ada pengaturan lama di `.env.local`, gunakan `DATABASE_URL='host=127.0.0.1 dbname=barging_barito_demo sslmode=disable'` dan `DASHBOARD_PORT=8791`.
 
-Provider HTTPS lain dapat dipakai jika mendukung `POST /chat/completions`, Bearer API key dan JSON object mode. Atur `ONLINE_BASE_URL` sampai prefix API, `ONLINE_MODEL`, dan `ONLINE_API_KEY` untuk provider yang sama. Untuk mengganti koneksi PostgreSQL gunakan `DATABASE_URL` dengan host, port, nama role, dan database lokal. Jalankan ulang server setelah perubahan. [Kompatibilitas API Groq](https://console.groq.com/docs/openai)
+## Menjalankan demo
 
-## Alur dan uji demo
+1. Pilih TB. Beruang 2002 Migration dan TRIP 12 2026. Buka **Selidiki dengan AI** untuk temuan konsumsi tinggi. Buka **Data penunjang** untuk rentang histori, leg terkait, dan log urutan 20–22.
+2. Pilih TRIP 15 2026. Total konsumsi wajar, tetapi ada empat transfer di tengah perjalanan. Bandingkan frekuensi dan jumlah liter dengan trip sejenis.
+3. Pilih TRIP 35 2026 yang masih berjalan. Buka prediksi, lalu bandingkan waktu tercatat dengan skenario sisa waktu berlayar 32 jam. Klik kembali ke waktu tercatat, minta rekomendasi, beri masukan **PO sudah dibuat**, lalu selidiki ulang. Informasi operator berlaku pada kebutuhan pengisian di leg tersebut. Masukan dapat dibatalkan.
+4. Klik **Muat ulang** setelah mengubah data transaksi di database demo. Operator dapat memilih leg maupun waktu log tertentu untuk replay. Katalog trip dan target rute merupakan rencana; konsumsi, penerimaan, dan histori hanya menggunakan bukti sampai waktu penilaian.
 
-UI memanggil `GET /api/dashboard` untuk hasil SQL dan perhitungan Go. `GET /api/local-models` membaca katalog Ollama. `POST /api/connection` menguji inferensi tanpa data perjalanan. `POST /api/analysis` membaca ulang leg dari database, menyusun bukti, dan meneruskan ke model terpilih. Go menyusun opsi tindakan yang memenuhi prasyarat data. LLM membaca bukti dan memilih ID tindakan yang diprioritaskan. Backend mencocokkan ID dengan status, alasan numerik, dan dua atau lebih kelompok bukti pendukung. Pendekatan ini membatasi klaim bebas model kecil. Operator memeriksa rekomendasi akhir.
+## Data dan asumsi
 
-Dashboard menampilkan log historis yang memiliki leg dan kedua ID port, serta simulasi dari tiga kapal. Pilihan **Waktu penilaian** membaca ulang bukti sampai log yang dipilih. Grafik menampilkan seluruh trip sebagai konteks retrospektif. Buka tabel di bawah grafik untuk menelusuri ID log, leg, shipment, serta PO atau transfer yang mengubah saldo.
+Tiga kapal, empat jetty, 208 trip dan 6.560 log. Trip disusun pada 2025–2026, bernomor mulai satu tiap tahun per kapal. Waktu contoh ditampilkan dalam WIB. Port MRB, ORB, PL, KNH berasal dari master Barging (ID 98, 68, 275, 141). Posisi master berada sekitar 0,2–0,6 km dari koordinat jalur pada KML Barito milik Barging. Laju standar mesin berasal dari median daily log sumber. Urutan trip, aktivitas, jarak rute, jumlah BBM, dan kejadian transaksi disimulasikan. Kasus volume berlebih sengaja memuat catatan penerimaan yang tidak konsisten dengan ruang tangki.
 
-## Struktur data dan cara mengulang evaluasi
+Perhitungan memakai `daily_log_items.bbm_cons` dan `vessel_bbm_rob` dalam liter. Satu trip dapat terdiri dari beberapa leg. Pemilihan histori penuh memakai urutan port searah serta `operator_time_type` identik. Perbandingan satu leg dapat memakai leg yang sesuai dari trip dengan susunan berbeda. Trip berjalan dibandingkan pada leg dan waktu observasi sebanding. Histori maksimum yang ditampilkan adalah 12 trip terbaru per kelompok. Minimal tiga trip kapal sendiri digunakan untuk median dan rentang IQR dengan toleransi 15%. Jika sedikit, pembanding kapal sekelas dapat digunakan dengan normalisasi target. Histori minim ditandai. Analisis frekuensi membedakan dokumen PO unik, penerimaan fisik, dan Transfer In.
 
-Sumber aktif adalah tabel bisnis `public.shipment_legs → shipment_legs_items` dan `public.daily_logs → daily_log_items`. Header daily log terhubung ke trip. Log item terhubung ke header, leg item dan daftar ID shipment. Downtime, sounding dan item PO terhubung ke log item. Nama port dan kapal berasal dari `port_profiles` dan `vessel_profiles`.
+Database sumber belum memiliki kolom `operator_time_type` pada leg item. Setup menerapkan kolom dari migrasi Barging 000462 di demo. Kapasitas ketiga kapal asli kosong. Untuk simulasi dipakai 20.000 L per kapal, cadangan 3.000 L, waktu persiapan PO 6 jam, serta asumsi port akhir leg menyediakan suplai. ETA berasal dari sisa durasi target leg dan dapat diganti untuk simulasi. Waktu standby memakai laju mesin bantu. Kapal pemberi transfer dan slot supplier memerlukan konfirmasi operator.
 
-| Kapal (ID public) | Log item asal aktif, semua jenis | Log asal tertaut PO / sounding | Trip simulasi | Leg item | Log item simulasi |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| TB. Beruang 2002 Migration (317) | 126 | 4 / 2 | 30 | 114 | 1.050 |
-| TB. As Jaya 2 Migration (320) | 42 | 4 / 2 | 30 | 107 | 1.019 |
-| TB. Maju 2004 (390) | 104 | 3 / 17 | 30 | 109 | 1.089 |
+## Peran AI dan jalur kode
 
-**Pembentukan data.** Seeder memilih sambungan port searah yang pernah dipakai kapal tersebut. Setiap leg menyimpan ID leg donor. Jarak dan target diambil dari donor yang mempunyai kedua port dan target positif. Generator memakai median ROB, median kuantitas PO, dan laju BBM sailing serta standby per kapal. Sampel sailing disaring pada 10–200% standar ME untuk membatasi pengaruh salah input. Jika sampel kosong, standar mesin menjadi acuan. Lama tiap interval, variasi konsumsi, downtime, kapan pengisian terjadi, dan muatan per arah merupakan simulasi. Asumsi cadangan adalah 18% median ROB, dibulatkan ke ratusan liter. ETA memakai sisa durasi target leg dengan asumsi tujuan dapat menjadi titik isi. Lead time PO 6 jam dan transfer 2 jam adalah parameter demo. Biaya PO tidak dimodelkan.
+- [Query data](db/barito_rows.sql) membaca tabel Barging. [Analisis trip](cmd/dailylog/barito.go) membentuk histori, mendeteksi temuan, dan memproyeksikan BBM ROB saat suplai.
+- [Panduan bisnis berversi](cmd/dailylog/barito_rules.md) dikirim pada setiap investigasi. [Integrasi Ollama](cmd/dailylog/barito_ai.go) meminta model memilih pemeriksaan, menyiapkan bukti yang diminta, lalu meminta tindakan, penjelasan, referensi, dan kebutuhan konfirmasi. Backend memvalidasi pilihan tindakan dan ID bukti. Penjelasan bahasa alami tetap perlu tinjauan operator.
+- [API dan feedback](cmd/dailylog/barito_server.go) menyimpan konteks operator di PostgreSQL. Feedback dapat dibatalkan dan tidak mengubah BBM ROB. [UI](cmd/dailylog/web/barito.js) menghubungkan kasus, drill-down, simulasi, analisis, dan masukan ke backend.
 
-**Jejak data.** Trip dan shipment tambahan memiliki awalan `OKR-SIM-`. Tabel `public.ai_okr_public_trips` memuat identitas batch. `public.ai_okr_public_legs` menyimpan donor, muatan simulasi dan cadangan. Master kapal serta port menggunakan ID yang sudah ada. Shipment baru untuk leg bermuatan memakai port dan kapal yang sesuai. Pada leg ballast, daftar shipment kosong. Periode simulasi dimulai 900 hari sebelum log asal pertama masing-masing kapal dan selesai sebelum periode asli. Seeder berjalan dalam satu transaksi dengan advisory lock. Menjalankan kembali batch lengkap mempertahankan ID dan jumlah baris.
-
-**Penilaian algoritma.** Konsumsi interval = ROB awal + penerimaan PO + transfer masuk − transfer keluar − ROB akhir. Usage menjadi bukti rekonsiliasi. Konsumsi ekspektasi menggabungkan jam operasi dan downtime dengan target masing-masing. Pembanding kapal sendiri memakai leg sebelumnya pada rute, muatan, dan asal data yang sama dalam 90 hari. Median dan IQR merangkum perbedaan. Perbandingan antarkapal memerlukan dua kapal pembanding yang sekelas pada rute dan periode yang sesuai. Pada dataset ini ketiga jaringan rute berbeda. Kondisi muatan dan kebijakan cadangan historis yang belum terkonfirmasi ditampilkan sebagai data kurang. Akurasi operasional membutuhkan evaluasi pada log riil yang dilabeli terpisah.
-
-**Contoh lokal.** Pilih Simulasi OKR → TB. Beruang 2002 Migration → Trip 573 / LEG-1049 → log #9145. Pada titik ini estimasi waktu ke cadangan 95,4 jam dan ETA ke port 113,2 jam. Selisih 17,8 jam memberi alasan untuk memeriksa opsi pengisian sebelum port. Garis putus-putus pada grafik menunjukkan log yang dinilai.
-
-Untuk memeriksa kembali struktur, saldo liter, hubungan shipment, serta rentang downtime:
+## Pengujian dan skenario
 
 ```sh
-psql -X -h 127.0.0.1 -d barging -f db/public_verify.sql
-psql -X -h 127.0.0.1 -qAt -v ON_ERROR_STOP=1 -d barging -f db/public_intervals.sql | go run ./cmd/dailylog
 go test ./...
+python3 scripts/test_barito.py
+python3 scripts/test_barito.py --model qwen3:4b-instruct
 ```
 
-Hasil 18 skenario L01–L18 pada [catatan evaluasi sebelumnya](DEMO_RESULTS.md) berasal dari fixture terpisah. Fixture tersebut masih bisa dievaluasi melalui CLI menggunakan `db/latest_intervals.sql`.
+Daftar [TC-01 hingga TC-15 dan hasil yang diharapkan](scripts/test_barito.py) berada di luar konteks yang dikirim ke model. Pemeriksaan feedback memakai satu masukan uji yang dibatalkan setelah pembuktian. Gunakan dataset demo untuk pengujian ini. [Prototipe leg terdahulu](README_LEGACY.md) tersedia melalui `go run ./cmd/dailylog serve-legacy` dengan koneksi historis yang sesuai.

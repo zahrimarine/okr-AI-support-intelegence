@@ -1,0 +1,48 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arus · Intelijen BBM</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head>
+<body><header><div class="brand"><span class="mark" aria-hidden="true">≋</span> Arus<span class="separator"></span><small>Operasi armada</small></div><div class="db" id="db" role="status">Memuat database…</div></header>
+<main><div class="intro"><div><span class="eyebrow">VESSEL DAILY LOG</span><h1>Analisis trip</h1><p>Pilih kapal dan trip untuk melihat temuan dari daily log perjalanan.</p></div><button id="reload" class="quiet">Muat ulang data</button></div>
+<div id="notice" role="status"></div>
+<div id="workspace" hidden>
+<div class="filters"><label for="vessel">Kapal<select id="vessel"></select></label><label for="trip">Trip<select id="trip"></select></label></div>
+<div class="triphead"><div><p id="tripMeta"></p><h2 id="tripTitle"></h2><p id="tripPeriod"></p></div><span class="originLabel" id="sourceLabel"></span></div>
+<nav class="viewnav" aria-label="Tampilan trip"><button id="resultsTab" type="button" aria-controls="results" aria-pressed="true">Hasil trip</button><button id="proofTab" type="button" aria-controls="proof" aria-pressed="false">Data penunjang</button></nav>
+<div id="results">
+<div class="resultCards" id="overview"></div>
+<section class="priority"><h2>Tindak lanjut</h2><p id="nextStep"></p></section>
+<section class="downtimeSection"><h2>Pengaruh downtime</h2><p id="downtimeSummary"></p><div id="downtimeExamples"></div></section>
+<section class="findings"><h2>Temuan sepanjang trip</h2><p id="coverageNote"></p><div id="findingGroups"></div></section>
+<details class="signalGuide"><summary>Sinyal yang digunakan untuk penilaian</summary>
+<dl>
+<dt>Saldo dan transaksi BBM</dt><dd>ROB awal + PO diterima + transfer masuk − transfer keluar − ROB akhir menghasilkan konsumsi aktual. PO menunggu ditampilkan untuk perencanaan.</dd>
+<dt>Durasi dan downtime</dt><dd>Ekspektasi BBM = jam operasi × target operasi + jam downtime × target standby. Rentang downtime diperiksa agar sesuai interval dan saling tidak bertumpang tindih.</dd>
+<dt>Rute dan muatan</dt><dd>Target BBM per jam berasal dari target liter dan durasi leg. Pembanding historis dipilih pada arah rute dan kondisi muatan yang sama.</dd>
+<dt>Riwayat kapal sendiri</dt><dd>Log terdahulu dalam 90 hari, minimal 3 leg, dirangkum memakai median dan IQR. Porsi downtime pembanding harus sebanding.</dd>
+<dt>Kapal sejalur</dt><dd>Minimal 2 kapal sekelas, masing-masing 2 leg dalam 7 hari. Data sejalur yang cukup akan muncul di bukti historis.</dd>
+<dt>Frekuensi PO dan transfer</dt><dd>Jumlah kejadian dibandingkan dengan leg sebelumnya pada tahap waktu perjalanan dan porsi downtime yang sebanding.</dd>
+<dt>Cadangan dan ETA</dt><dd>Waktu ke cadangan = (ROB − cadangan) ÷ laju konsumsi interval terakhir. ETA titik isi serta lead time PO atau transfer digunakan untuk merencanakan pengisian.</dd>
+<dt>Kualitas data dan sounding</dt><dd>Saldo hilang atau negatif, durasi tidak valid, saldo yang tidak cocok, dan selisih Usage diperiksa sebelum hasil digunakan untuk prediksi.</dd>
+</dl>
+<p>LLM menerima ringkasan bukti tersebut dan memilih prioritas tindak lanjut dari opsi yang memenuhi kondisi data. Ringkasan konsumsi di luar target memakai ambang ±15%. Perbandingan historis memakai ambang median dan IQR.</p>
+</details>
+</div>
+<div id="proof" hidden>
+<section id="voyage"><h2>Saldo BBM sepanjang trip</h2><p id="chartCaption"></p><div id="fuelChart"></div><p class="chartLegend"><span>● ROB (liter)</span> <span>◆ PO diterima</span> <span>▲ Transfer masuk</span> <span>■ Downtime</span></p><details><summary>Telusuri log dan ID shipment</summary><div id="chartRows"></div></details></section>
+<h2 class="proofTitle" id="detailTitle" tabindex="-1">Bukti per log</h2>
+<div class="filters"><label for="leg">Leg perjalanan<select id="leg"></select></label><label for="snapshot">Log yang diperiksa<select id="snapshot"></select></label><span id="stamp"></span></div>
+<div class="panel route"><div class="routehead"><span id="routeid"></span><span class="chip" id="load"></span></div><h2 id="route"></h2><div id="routeMeta"></div></div>
+<div class="metrics" id="metrics"></div>
+<div class="grid"><div class="stack">
+<section><div class="sectionhead"><div><span class="eyebrow">ANOMALI</span><h2>Pembanding konsumsi</h2></div><span class="pill" id="signal"></span></div><p>Rasio 1,00× berarti konsumsi sesuai ekspektasi interval.</p><div id="bars"></div><details><summary>Telusuri bukti historis</summary><div id="history"></div></details></section>
+<section><h2>Downtime pada log ini</h2><div id="downtimeDetail"></div></section>
+<section><h2>Frekuensi pengisian dan pola berulang</h2><div id="operations"></div></section>
+<section id="simulation"><span class="eyebrow">SIMULASI</span><h2>Bagaimana jika ETA berubah?</h2>
+<p id="simBasis"></p><div id="simControls">
+<div class="etaLabel"><label for="simEta">ETA ke titik pengisian</label><output id="simValue" for="simEta"></output></div>
+<input type="range" id="simEta" min="0" step="0.1">
+<div class="comparison"><div><h3>Aktual</h3><p id="actualEta"></p><strong id="actualMargin"></strong></div><div><h3>Simulasi</h3><p id="scenarioEta"></p><strong id="scenarioMargin"></strong></div></div>
+<p class="small" id="simProvider"></p><button class="quiet" id="simAnalyze">Nilai ulang dengan AI</button><div id="simAnswer" aria-live="polite"></div></div></section>
+<section><span class="eyebrow">PREDIKSI</span><h2>Ketahanan BBM</h2><div id="reserve"></div><div id="deadlines"></div><div id="trend"></div></section>
+</div><aside class="stack">
+<section class="ai" id="aiPanel" tabindex="-1"><span class="eyebrow">DUKUNGAN KEPUTUSAN</span><h2>Rekomendasi AI untuk log ini</h2><p id="aiTarget" class="small"></p><fieldset><legend>Jalankan model di</legend><div class="toggle"><label><input type="radio" name="provider" value="local" checked>Lokal</label><label><input type="radio" name="provider" value="online">Online</label></div></fieldset><label id="modelChoice">Model lokal<select id="localModel"></select></label><div id="providerModel"></div><button class="quiet" id="check">Uji koneksi</button><p class="msg" id="connection" role="status"></p><hr><p id="privacy"></p><button class="primary" id="analyze">Jalankan analisis</button><div id="answer" aria-live="polite"></div></section>
+<section><span class="eyebrow">DAILY LOG</span><h2>Rekonsiliasi interval</h2><div id="balance"></div></section>
+</aside></div></div></div></main><footer>Arus <span>Vessel Daily Log · barging.public</span></footer></body></html>
