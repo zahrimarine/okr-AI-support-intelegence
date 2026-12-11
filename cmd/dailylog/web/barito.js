@@ -75,5 +75,85 @@ $('investigate').onclick=async()=>{
  }catch(e){if(activeAI===c)$('answer').textContent=e.message}finally{if(activeAI===c)$('investigate').disabled=false}
 };
 $('save').onclick=async()=>{if(!answer)return;try{await api('feedback',{...input(),Action:answer.Action,Kind:$('kind').value,Note:$('note').value});await refresh();$('status').textContent='Masukan tersimpan. Pilih Selidiki dengan AI untuk menilai ulang.'}catch(e){$('status').textContent=e.message}};
-$('trip').onchange=()=>{scenario=null;refresh(true)};$('vessel').onchange=chooseVessel;$('leg').onchange=()=>{$('snapshot').value='0';scenario=null;refresh()};$('snapshot').onchange=()=>{scenario=null;refresh()};
-$('simulate').onclick=()=>{if(!$('sail').value||!$('wait').value||!$('sail').checkValidity()||!$('wait').checkValidity())return;scenario={Sail:Number($('sail').value),Wait:Number($('wait').value)};refresh()};$('reset').onclick=()=>{scenario=null;refresh()};$('reload').onclick=load;$('model').onchange=resetAI;load();
+$('trip').onchange=()=>{scenario=null;refresh(true)};$('vessel').onchange=()=>queueMode()?loadQueue():chooseVessel();$('leg').onchange=()=>{$('snapshot').value='0';scenario=null;refresh()};$('snapshot').onchange=()=>{scenario=null;refresh()};
+$('simulate').onclick=()=>{if(!$('sail').value||!$('wait').value||!$('sail').checkValidity()||!$('wait').checkValidity())return;scenario={Sail:Number($('sail').value),Wait:Number($('wait').value)};refresh()};$('reset').onclick=()=>{scenario=null;refresh()};$('reload').onclick=async()=>{await load();if(queueMode())await loadQueue()};$('model').onchange=resetAI;
+
+const queueMode=()=>$('onlyFindings').checked;
+let queueRequest;
+function openTrip(id){
+ $('onlyFindings').checked=false;
+ switchView(false);
+ chooseVessel().then(()=>{$('trip').value=String(id);refresh(true)});
+}
+function switchView(enabled){
+ queueRequest?.abort();
+ $('tripView').hidden=enabled;
+ $('tripFilter').hidden=enabled;
+ $('queue').hidden=!enabled;
+ resetAI();
+}
+$('onlyFindings').onchange=()=>{
+ switchView(queueMode());
+ if(queueMode())loadQueue();else chooseVessel();
+};
+function describeScope(v){
+ return v.From?[v.From+' s.d. '+v.Until,v.Route,v.Type,v.Vessel===0?'Semua kapal':trips.find(t=>t.VesselID===v.Vessel)?.Vessel].join(' · '):'Temuan ini saja';
+}
+function verificationForm(q,card){
+ card.querySelector('form')?.remove();
+ const form=node('form'),note=node('textarea'),msg=node('p'),fields=node('fieldset');
+ note.maxLength=500;note.required=true;
+ const label=(text,el)=>{const l=node('label',text);l.append(el);return l};
+ const start=node('input'),end=node('input'),fleet=node('input');
+ start.type=end.type='date';fleet.type='checkbox';start.value=q.From;end.value=q.Until;
+ const base=()=>({Trip:q.Trip,Vessel:q.Vessel,Key:q.Key,Note:note.value.trim()});
+ async function save(extended){
+  if(!form.reportValidity())return;
+  const data={...base(),Extended:extended,From:start.value,Until:end.value,AllVessels:fleet.checked};
+  try{await api('verify',data);await loadQueue()}catch(e){msg.textContent=e.message}
+ }
+ fields.hidden=true;
+ fields.append(node('legend','Konfirmasi cakupan lintas trip'),node('p',q.Title+' · '+q.Route+' · '+q.VesselName),label('Mulai (WIB)',start),label('Sampai (WIB)',end),label('Berlaku untuk semua kapal pada rute ini',fleet),btn('Konfirmasi cakupan ini',()=>save(true)));
+ const propose=btn('Usulkan cakupan lintas trip',async()=>{
+  if(!form.reportValidity())return;
+  fields.hidden=true;propose.disabled=true;msg.textContent='Qwen sedang membaca periode dan cakupan kapal…';
+  try{const v=await api('proposal',base());start.value=v.From||'';end.value=v.Until||'';fleet.checked=v.AllVessels;msg.textContent='Periksa tanggal, rute, jenis temuan dan kapal sebelum konfirmasi.'}
+  catch(e){msg.textContent=e.message}finally{propose.disabled=false;fields.hidden=false}
+ });
+ note.oninput=()=>{fields.hidden=true};
+ form.onsubmit=e=>e.preventDefault();
+ form.append(label('Alasan temuan sudah diverifikasi',note),btn('Verifikasi temuan ini saja',()=>save(false)));
+ if(!q.Mixed)form.append(propose);
+ form.append(fields,msg,btn('Tutup',()=>form.remove()));card.append(form);note.focus();
+}
+async function loadQueue(){
+ queueRequest?.abort();
+ const request=new AbortController();queueRequest=request;
+ const panel=$('queue');panel.replaceChildren(node('p','Memeriksa temuan dan feedback aktif…'));
+ try{
+  const result=await api('queue',{Vessel:Number($('vessel').value)},request.signal);
+  if(request!==queueRequest||!queueMode())return;
+  const open=result.items.filter(q=>!q.Applied),skipped=result.items.filter(q=>q.Applied);
+  panel.replaceChildren(node('h2',open.length+' temuan perlu diperiksa'));
+  if(result.unavailable)panel.append(node('p','Penilaian AI belum lengkap. Temuan yang belum terverifikasi tetap ditampilkan.'));
+  const groups=new Map();
+  for(const q of open){
+   if(!groups.has(q.Trip)){
+    const group=node('section');group.append(node('h3',q.TripName),btn('Buka trip',()=>openTrip(q.Trip)));panel.append(group);groups.set(q.Trip,group);
+   }
+   const card=node('div',null,'evidenceLine');card.append(node('strong',q.Title),node('p',q.Detail),node('p',q.Evidence.join('\n'),'small'),btn('Verifikasi temuan',()=>verificationForm(q,card)));groups.get(q.Trip).append(card);
+  }
+  const hidden=node('details');hidden.append(node('summary',skipped.length+' temuan dilewati berdasarkan feedback'));
+  for(const q of skipped){const v=result.feedback.find(x=>x.ID===q.Applied);hidden.append(node('h3',q.TripName+' · '+q.Title),node('p',q.Reason),node('p',v.Note+' · '+describeScope(v)),revokeButton(v.ID))}
+  panel.append(hidden);
+  if(result.feedback.length){
+   const active=node('details');active.append(node('summary','Kelola verifikasi aktif ('+result.feedback.length+')'));
+   for(const v of result.feedback){active.append(node('p',(trips.find(t=>t.ID===v.Trip)?.Name||'Trip')+' · '+v.Type+' · '+describeScope(v)+' · '+v.Note),revokeButton(v.ID))}
+   panel.append(active);
+  }
+ }catch(e){if(!request.signal.aborted)panel.replaceChildren(node('p',e.message),btn('Coba lagi',loadQueue))}
+}
+function revokeButton(id){
+ const b=btn('Batalkan verifikasi',async()=>{b.disabled=true;try{await api('unverify',{ID:id});await loadQueue()}catch(e){b.disabled=false;$('status').textContent=e.message}});return b;
+}
+load();

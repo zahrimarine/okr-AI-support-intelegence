@@ -23,7 +23,7 @@ func notesFor(c ctx.Context, d *sql.DB, r review) ([]feedback, error) {
 	last := r.Logs[len(r.Logs)-1]
 	rows, e := d.QueryContext(c, `select f.id,f.trip_id,f.leg_id,f.log_id,f.kind,f.action,f.note,i.datetime
  from public.barito_feedback f join public.daily_log_items i on i.id=f.log_id
- where not revoked and trip_id=$1 and leg_id=$2 and (f.log_id=$3 or (kind='po_prepared' and (i.datetime,i.id)<=($4,$3)))
+ where not revoked and f.action not like 'verify:%' and trip_id=$1 and leg_id=$2 and (f.log_id=$3 or (kind='po_prepared' and (i.datetime,i.id)<=($4,$3)))
  order by f.id`, r.Trip.ID, last.Leg, last.ID, last.At)
 	if e != nil {
 		return nil, e
@@ -56,6 +56,8 @@ func baritoRoutes(mux *http.ServeMux, d *sql.DB, p provider) {
 		}
 		return catalog, nil
 	}
+
+	verificationRoutes(mux, d, p, snapshot)
 
 	mux.HandleFunc("GET /api/rules", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, 200, map[string]string{"text": rules, "version": ruleVersion})

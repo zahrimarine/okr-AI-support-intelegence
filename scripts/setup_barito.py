@@ -18,9 +18,11 @@ def query(db, sql):
 
 
 def main():
+    migration = (ROOT / "db/barito_verification.sql").read_text()
     if not query("postgres", "select 1 from pg_database where datname='barging_barito_demo'"):
         run(["createdb", "-h", HOST, DEMO])
     if query(DEMO, "select to_regclass('public.barito_dataset') is not null") == "t":
+        query(DEMO, migration)
         print("Dataset sudah tersedia. Data dan feedback dipertahankan.")
         return
     if query(DEMO, "select count(*) from pg_tables where schemaname='public'") != "0":
@@ -46,7 +48,7 @@ def main():
         raise SystemExit("Master Barito belum lengkap.")
     seed = (ROOT / "db/barito_seed.sql").read_text()
     run(["psql", "-Xwq", "-h", HOST, "-d", DEMO, "-1", "-v", "ON_ERROR_STOP=1",
-         "-v", "ports="+ports, "-v", "ships="+ships], input=schema.replace("CREATE SCHEMA public;", "CREATE SCHEMA IF NOT EXISTS public;")+"\n"+seed)
+         "-v", "ports="+ports, "-v", "ships="+ships], input=schema.replace("CREATE SCHEMA public;", "CREATE SCHEMA IF NOT EXISTS public;")+"\n"+seed+"\n"+migration)
 
 
 if __name__ == "__main__":

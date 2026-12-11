@@ -256,5 +256,27 @@ func investigate(c ctx.Context, p provider, r review, notes []feedback) (recomme
 	answer.Advice = opts[pick.Action]
 	answer.Explanation = pick.Explanation
 	answer.Question = pick.Question
+	// Consumption amounts belong to a specific scope. Render the measured
+	// comparison from its source, even when the model cites a contributing log.
+	for _, f := range r.Findings {
+		if f.Kind != "konsumsi_tinggi" && f.Kind != "konsumsi_rendah" {
+			continue
+		}
+		answer.Explanation = fmt.Sprintf("%s · %s mencatat %.0f L, dengan median pembanding %.0f L.", r.Trip.Name, scopeLabel(r.Trip, r.Scope), r.Totals.Liters, *r.History.Median)
+		if len(r.Contributions) > 0 {
+			leg := r.Contributions[0]
+			answer.Explanation += fmt.Sprintf(" Kontribusi terbesar berasal dari %s dengan konsumsi %.0f L dan median leg %.0f L.", scopeLabel(r.Trip, leg.Leg), leg.Actual, leg.Median)
+		}
+		if len(f.Logs) > 0 {
+			for _, log := range r.Logs {
+				if log.ID == f.Logs[0] {
+					answer.Explanation += " Periksa " + logSource(r.Trip, log) + "."
+					break
+				}
+			}
+		}
+		answer.Question = "Apakah catatan kegiatan dan muatan mendukung konsumsi yang tercatat?"
+		break
+	}
 	return answer, nil
 }

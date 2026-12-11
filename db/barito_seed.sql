@@ -36,7 +36,12 @@ BEGIN
   rob:=14500; used:=0;
   FOR yr IN 2025..2026 LOOP
    FOR n IN 1..35 LOOP
-    IF yr=2026 AND n=35 AND v.id<>317 THEN CONTINUE; END IF;
+    IF yr=2026 AND n=35 AND v.id NOT IN (317,320) THEN CONTINUE; END IF;
+    IF yr=2026 AND n=35 AND v.id=320 THEN
+     IF EXISTS (SELECT 1 FROM shipment_legs WHERE vessel_id=v.id AND trip_year=yr AND trip_number=n) THEN CONTINUE; END IF;
+     -- Observed opening ROB for this simulated departure.
+     rob:=6600; used:=0;
+    END IF;
     dep:=make_timestamptz(yr,1,1,0,0,0,'Asia/Jakarta')+(n-1)*interval '10 days'+
        (CASE v.id WHEN 320 THEN 0 WHEN 390 THEN 1 ELSE 4 END)*interval '12 hours';
     IF yr=2026 AND n=35 THEN dep:='2026-12-06 00:00+07'; END IF;

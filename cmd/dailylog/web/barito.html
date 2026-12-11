@@ -1,7 +1,8 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arus · Trip Barito</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/barito.css"><script type="module" src="/barito.js"></script></head>
 <body><header><div class="brand"><span class="mark">≋</span>Arus <small>Sungai Barito</small></div><span>Simulasi lokal · 2025–2026</span></header>
 <main><div class="intro"><div><h1>Analisis perjalanan</h1><p id="status" role="status">Memuat perjalanan…</p></div><button type="button" id="reload" class="quiet">Muat ulang</button></div>
-<div id="workspace" hidden><div class="filters"><label>Kapal<select id="vessel"></select></label><label>Trip<select id="trip"></select></label></div>
+<div id="workspace" hidden><div class="filters"><label>Kapal<select id="vessel"></select></label><label id="tripFilter">Trip<select id="trip"></select></label></div>
+<label class="queueToggle"><input type="checkbox" id="onlyFindings"> Hanya temuan yang perlu diperiksa</label><section id="queue" hidden aria-live="polite"></section><div id="tripView">
 <section class="priority"><div id="meta" class="eyebrow"></div><h2 id="headline"></h2><p id="reason"></p><button class="primary" id="investigate">Selidiki dengan AI</button></section>
 <section id="ai" hidden aria-live="polite"><h2>Investigasi AI</h2><div id="answer"></div><div id="feedbackForm" hidden><label>Masukan operator<select id="kind"><option value="context">Koreksi konteks</option><option value="irrelevant">Saran kurang relevan</option></select></label><textarea id="note" rows="2" maxlength="400" placeholder="Informasi yang perlu dipertimbangkan"></textarea><button class="quiet" id="save">Simpan masukan</button></div></section>
 <section id="notesPanel" hidden><h2>Masukan tersimpan</h2><div id="notes"></div></section>
@@ -13,5 +14,5 @@
 <div id="logtable" class="tableScroll"></div></details>
 <details id="projection" class="signalGuide"><summary>Prediksi pengisian dan simulasi waktu</summary><p id="forecast"></p>
 <div class="filters"><label>Jam berlayar tersisa<input id="sail" type="number" min="0" max="720" step="any"></label><label>Jam tunggu supplier<input id="wait" type="number" min="0" max="720" step="any"></label></div><button class="quiet" id="simulate">Hitung skenario</button> <button class="quiet" id="reset">Kembali ke waktu tercatat</button><p id="scenario"></p></details>
-<details class="signalGuide"><summary>Konteks bisnis dan model</summary><p id="rules"></p><label>Model Ollama<select id="model"></select></label></details></div></main>
+<details class="signalGuide"><summary>Konteks bisnis dan model</summary><p id="rules"></p><label>Model Ollama<select id="model"></select></label></details></div></div></main>
 <footer>Arus <span>Vessel Daily Log · Barito</span></footer></body></html>
